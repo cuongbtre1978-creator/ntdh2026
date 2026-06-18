@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kế Hoạch Hoạt Động Hè 2026 - Trường PT NK TDTT Nguyễn Thị Định</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563EB', // Xanh dương giáo dục
+                        secondary: '#10B981', // Xanh lá nhạt
+                        accent: '#F59E0B', // Cam nhấn
+                        bgLight: '#F3F4F6', // Xám nhạt nền
+                        textDark: '#374151' // Xám chữ
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React & ReactDOM -->
+    <!-- React & ReactDOM -->
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+
+<!-- Babel cho JSX -->
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+
+<!-- Supabase: lưu dữ liệu chung + lưu file online -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- Phosphor Icons -->
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #F3F4F6; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+    console.log("React:", window.React);
+    console.log("ReactDOM:", window.ReactDOM);
+    console.log("Babel:", window.Babel);
+    console.log("Supabase:", window.supabase);
+
+    if (!window.React || !window.ReactDOM || !window.supabase) {
+        document.getElementById("root").innerHTML = `
+            <div style="padding:30px;font-family:Arial;color:red">
+                <h2>Không tải được thư viện cần thiết</h2>
+                <p>Hãy kiểm tra mạng hoặc CDN React / ReactDOM / Supabase.</p>
+                <p>Mở F12 → Console để xem lỗi chi tiết.</p>
+            </div>
+        `;
+        throw new Error("Thiếu thư viện React / ReactDOM / Supabase");
+    }
+
+    const { useState, useEffect, useMemo } = React;const SUPABASE_URL = "https://hrqauufnjwutwedaslnf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_x4QMV8h2OHtWcIEUp-Lhyg_2GpKJKeG";
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const SUPABASE_BUCKET = "NTD-ke-hoach-he-2026";
+const CLOUD_DOC_ID = "ke_hoach_he_2026_nguyen_thi_dinh";
+
+const DEFAULT_DB = {
+    teachers: [],
+    loginLogs: [],
+    departmentPlans: [],
+    activities: []
+};
+
+function taoTenFileAnToan(fileName) {
+    return fileName
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .replace(/[^a-zA-Z0-9.\-_]/g, "_");
+}
+
+async function uploadFileLenSupabase(file, folderName) {
+    const safeName = `${Date.now()}_${taoTenFileAnToan(file.name)}`;
+    const filePath = `${folderName}/${safeName}`;
+
+    const { error: uploadError } = await supabase.storage
+        .from(SUPABASE_BUCKET)
+        .upload(filePath, file, {
+            cacheControl: "3600",
+            upsert: true,
+            contentType: file.type || "application/octet-stream"
+        });
+
+    if (uploadError) {
+        throw uploadError;
+    }
+
+    const { data } = supabase.storage
+        .from(SUPABASE_BUCKET)
+        .getPublicUrl(filePath);
+
+    return {
+        fileUrl: data.publicUrl,
+        storagePath: filePath
+    };
+}
+        const SUBJECTS = [
+            "Ngữ Văn", "Toán học", "Hóa học", "Vật lí", "Sinh học", 
+            "Lịch Sử", "Địa lí", "Anh Văn", "Tin học", "Công nghệ", 
+            "GDQP - AN", "GDKT-PL"
+        ];
+
+        const DEPARTMENTS = SUBJECTS.map((sub, index) => ({
+            id: `dept_${index + 1}`,
+            name: sub,
+            description: `Quản lý kế hoạch hoạt động hè của Tổ ${sub}`,
+            icon: getIconForSubject(sub)
+        }));
+
+        function getIconForSubject(subject) {
+            const map = {
+                "Ngữ Văn": "ph-book-open", "Toán học": "ph-function", "Hóa học": "ph-flask",
+                "Vật lí": "ph-atom", "Sinh học": "ph-dna", "Lịch Sử": "ph-hourglass",
+                "Địa lí": "ph-globe-hemisphere-west", "Anh Văn": "ph-translate", "Tin học": "ph-desktop",
+                "Công nghệ": "ph-cpu", "GDQP - AN": "ph-shield-check", "GDKT-PL": "ph-scales"
+            };
+            return map[subject] || "ph-users-three";
+        }
+
+        const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB 
+        const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg', 'webp', 'xls', 'xlsx', 'ppt', 'pptx'];
+
+        const fileToBase64 = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+
+        const formatDate = (isoString) => {
+            if (!isoString) return "";
+            const date = new Date(isoString);
+            return date.toLocaleString('vi-VN');
+        };
+
+        const formatBytes = (bytes, decimals = 2) => {
+            if (!+bytes) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+        };
+
+        function useDatabase() {
+    const [db, setDb] = useState(DEFAULT_DB);
+    const [loadingDb, setLoadingDb] = useState(true);
+
+    useEffect(() => {
+    const loadData = async () => {
+        const { data, error } = await supabase
+            .from("app_data")
+            .select("data")
+            .eq("id", CLOUD_DOC_ID)
+            .single();
+
+        if (error) {
+            console.error("Lỗi tải dữ liệu Supabase:", error);
+            setDb(DEFAULT_DB);
+        } else {
+            setDb(data?.data || DEFAULT_DB);
+        }
+
+        setLoadingDb(false);
+    };
+
+    loadData();
+
+    const channel = supabase
+        .channel("realtime-app-data")
+        .on(
+            "postgres_changes",
+            {
+                event: "UPDATE",
+                schema: "public",
+                table: "app_data",
+                filter: `id=eq.${CLOUD_DOC_ID}`
+            },
+            (payload) => {
+                if (payload.new?.data) {
+                    setDb(payload.new.data);
+                }
+            }
+        )
+        .subscribe();
+
+    return () => {
+        supabase.removeChannel(channel);
+    };
+}, []);
+
+    const saveDb = async (newDb) => {
+        const { error } = await supabase
+            .from("app_data")
+            .update({
+                data: newDb,
+                updated_at: new Date().toISOString()
+            })
+            .eq("id", CLOUD_DOC_ID);
+
+        if (error) {
+            console.error("Lỗi lưu Supabase:", error);
+            return false;
+        }
+
+        setDb(newDb);
+        return true;
+    };
+
+    return { db, saveDb, loadingDb };
+}
+
+        const Toast = ({ message, type, onClose }) => {
+            useEffect(() => {
+                const timer = setTimeout(onClose, 3000);
+                return () => clearTimeout(timer);
+            }, [onClose]);
+
+            const bgColor = type === 'success' ? 'bg-secondary' : 'bg-red-500';
+            return (
+                <div className={`fixed bottom-4 right-4 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 z-50 fade-in`}>
+                    <i className={type === 'success' ? 'ph-check-circle text-xl' : 'ph-warning-circle text-xl'}></i>
+                    <span>{message}</span>
+                </div>
+            );
+        };
+
+        const ConfirmModal = ({ isOpen, title, message, onConfirm, onCancel }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[100] p-4 fade-in">
+                    <div className="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden">
+                        <div className="p-4 border-b bg-gray-50 flex items-center gap-2">
+                            <i className="ph-warning-circle text-red-500 text-xl"></i>
+                            <h3 className="font-bold text-gray-800">{title}</h3>
+                        </div>
+                        <div className="p-6">
+                            <p className="text-gray-600">{message}</p>
+                        </div>
+                        <div className="p-4 border-t bg-gray-50 flex justify-end gap-3">
+                            <button onClick={onCancel} className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition font-medium">Hủy bỏ</button>
+                            <button onClick={onConfirm} className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition font-medium">Xác nhận</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Login = ({ onLogin }) => {
+            const [fullName, setFullName] = useState("");
+            const [subject, setSubject] = useState(SUBJECTS[0]);
+            const [error, setError] = useState("");
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!fullName.trim()) {
+                    setError("Vui lòng nhập họ và tên.");
+                    return;
+                }
+                onLogin(fullName, subject);
+            };
+
+            return (
+                <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4 relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-full h-64 bg-primary rounded-b-[50%] opacity-90 transform -translate-y-1/2"></div>
+                    <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md relative z-10 fade-in">
+                        <div className="text-center mb-8">
+                            <i className="ph-student text-5xl text-primary mb-2"></i>
+                            <h1 className="text-2xl font-bold text-gray-800">ĐĂNG NHẬP HỆ THỐNG</h1>
+                            <p className="text-sm text-gray-500 mt-2">Kế hoạch hoạt động hè 2026<br/>Trường PT NK TDTT Nguyễn Thị Định</p>
+                        </div>
+                        {error && <div className="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm">{error}</div>}
+                        <form onSubmit={handleSubmit} className="space-y-5">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Họ và tên giáo viên</label>
+                                <div className="relative">
+                                    <i className="ph-user absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <input type="text" className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition" placeholder="Nhập họ và tên..." value={fullName} onChange={(e) => setFullName(e.target.value)} />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Môn dạy</label>
+                                <div className="relative">
+                                    <i className="ph-books absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                    <select className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition appearance-none" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                                        {SUBJECTS.map(sub => <option key={sub} value={sub}>{sub}</option>)}
+                                    </select>
+                                    <i className="ph-caret-down absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                                </div>
+                            </div>
+                            <button type="submit" className="w-full bg-primary hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md transition duration-300 flex items-center justify-center gap-2">
+                                <span>Đăng nhập</span>
+                                <i className="ph-sign-in"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        };
+
+        const DepartmentDetail = ({ department, currentUser, db, saveDb, setToast, onBack }) => {
+            const [activeTab, setActiveTab] = useState('upload');
+            const [uploadType, setUploadType] = useState('plan');
+            const [viewType, setViewType] = useState('plan');
+            const [selectedActivity, setSelectedActivity] = useState(null);
+            
+            // Confirm Dialog States
+            const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: null, id: null, message: '' });
+
+            const [activityForm, setActivityForm] = useState({
+                title: '', objective: '', implementation_time: '', location: '', person_in_charge: '', participants: '', note: ''
+            });
+            const [activityFile, setActivityFile] = useState(null);
+
+            const currentPlan = db.departmentPlans.find(p => p.departmentId === department.id);
+            const activities = db.activities.filter(a => a.departmentId === department.id).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            const validateFile = (file) => {
+                if (!file) return null;
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (!ALLOWED_EXTENSIONS.includes(ext)) return "Định dạng file không được hỗ trợ.";
+                if (file.size > MAX_FILE_SIZE) return "File vượt quá dung lượng cho phép (Tối đa 50MB).";
+                return null;
+            };
+
+            const handleUploadPlan = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const error = validateFile(file);
+                if (error) { setToast({ message: error, type: 'error' }); e.target.value = null; return; }
+
+                try {
+                    const cloudFile = await uploadFileLenSupabase(file, `ke-hoach-to/${department.id}`);
+
+const newPlan = {
+    id: `plan_${Date.now()}`,
+    departmentId: department.id,
+    uploadedBy: currentUser.fullName,
+    uploaderId: currentUser.id,
+    fileName: file.name,
+    fileType: file.type || file.name.split('.').pop(),
+    fileSize: file.size,
+    fileUrl: cloudFile.fileUrl,
+    storagePath: cloudFile.storagePath,
+    uploadedAt: new Date().toISOString()
+};
+                    const newDb = { ...db, departmentPlans: [...db.departmentPlans.filter(p => p.departmentId !== department.id), newPlan] };
+                    
+                    if (await saveDb(newDb)) {
+                        setToast({ message: "Nạp kế hoạch tổ chuyên môn thành công!", type: 'success' });
+                        setActiveTab('view'); setViewType('plan');
+                    } else {
+                        setToast({ message: "Lỗi bộ nhớ: File quá lớn đối với bản Demo.", type: 'error' });
+                    }
+                } catch (err) {
+console.error("Lỗi upload kế hoạch tổ:", err);
+setToast({ message: "Lỗi khi tải file lên kho chung Supabase.", type: 'error' });
+}
+                e.target.value = null;
+            };
+
+            const handleSaveActivity = async (e) => {
+                e.preventDefault();
+                if (!activityForm.title || !activityForm.implementation_time || !activityForm.person_in_charge) {
+                    setToast({ message: "Vui lòng nhập các thông tin bắt buộc (*)", type: 'error' }); return;
+                }
+
+                let fileUrl = null;
+let storagePath = null;
+let fileMeta = null;
+
+if (activityFile) {
+    const error = validateFile(activityFile);
+    if (error) {
+        setToast({ message: error, type: 'error' });
+        return;
+    }
+
+    try {
+        const cloudFile = await uploadFileLenSupabase(activityFile, `ke-hoach-hoat-dong/${department.id}`);
+        fileUrl = cloudFile.fileUrl;
+        storagePath = cloudFile.storagePath;
+
+        fileMeta = {
+            fileName: activityFile.name,
+            fileType: activityFile.type || activityFile.name.split('.').pop(),
+            fileSize: activityFile.size
+        };
+    } catch (err) {
+        setToast({ message: "Lỗi khi tải file hoạt động lên kho chung.", type: 'error' });
+        return;
+    }
+}
+
+const newActivity = {
+    id: `act_${Date.now()}`,
+    departmentId: department.id,
+    ...activityForm,
+    fileUrl,
+    storagePath,
+    fileMeta,
+    createdBy: currentUser.fullName,
+    createdAt: new Date().toISOString()
+};
+                const newDb = { ...db, activities: [...db.activities, newActivity] };
+                
+                if (await saveDb(newDb)) {
+                    setToast({ message: "Lưu hoạt động thành công!", type: 'success' });
+                    setActivityForm({title: '', objective: '', implementation_time: '', location: '', person_in_charge: '', participants: '', note: ''});
+                    setActivityFile(null);
+                    document.getElementById('act_file').value = null;
+                    setActiveTab('view'); setViewType('activity');
+                } else {
+                    setToast({ message: "Lỗi bộ nhớ khi lưu hoạt động.", type: 'error' });
+                }
+            };
+
+            const executeDelete = async () => {
+    try {
+        if (confirmDialog.type === 'activity') {
+            const activityToDelete = db.activities.find(a => a.id === confirmDialog.id);
+
+            if (activityToDelete?.storagePath) {
+                try {
+                    await supabase.storage.from(SUPABASE_BUCKET).remove([activityToDelete.storagePath]);
+                } catch (storageErr) {
+                    console.warn("Không xóa được file hoạt động trong Storage:", storageErr);
+                }
+            }
+
+            const newDb = {
+                ...db,
+                activities: db.activities.filter(a => a.id !== confirmDialog.id)
+            };
+
+            await saveDb(newDb);
+            setToast({ message: "Đã xóa hoạt động.", type: 'success' });
+
+        } else if (confirmDialog.type === 'plan') {
+            const planToDelete = db.departmentPlans.find(p => p.departmentId === department.id);
+
+            if (planToDelete?.storagePath) {
+                try {
+                    await supabase.storage.from(SUPABASE_BUCKET).remove([planToDelete.storagePath]);
+                } catch (storageErr) {
+                    console.warn("Không xóa được file kế hoạch tổ trong Storage:", storageErr);
+                }
+            }
+
+            const newDb = {
+                ...db,
+                departmentPlans: db.departmentPlans.filter(p => p.departmentId !== department.id)
+            };
+
+            await saveDb(newDb);
+            setToast({ message: "Đã xóa kế hoạch Tổ chuyên môn.", type: 'success' });
+        }
+    } catch (err) {
+        console.error("Lỗi khi xóa:", err);
+        setToast({ message: "Có lỗi khi xóa dữ liệu.", type: 'error' });
+    }
+
+    setConfirmDialog({
+        isOpen: false,
+        type: null,
+        id: null,
+        message: ''
+    });
+};
+
+            return (
+                <div className="space-y-6 fade-in relative">
+                    <ConfirmModal 
+                        isOpen={confirmDialog.isOpen} 
+                        title="Xác nhận xóa" 
+                        message={confirmDialog.message} 
+                        onConfirm={executeDelete} 
+                        onCancel={() => setConfirmDialog({ isOpen: false, type: null, id: null, message: '' })} 
+                    />
+
+                    <div className="flex items-center justify-between">
+                        <button onClick={onBack} className="flex items-center text-gray-600 hover:text-primary transition font-medium">
+                            <i className="ph-arrow-left text-xl mr-2"></i> Quay lại
+                        </button>
+                        <h2 className="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
+                            <i className={department.icon + " text-primary"}></i> Kế hoạch Tổ {department.name}
+                        </h2>
+                    </div>
+
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex flex-wrap gap-6 items-center">
+                        <div className="flex-1 min-w-[150px]"><p className="text-sm text-gray-500">Tổ chuyên môn</p><p className="font-semibold text-lg text-primary">{department.name}</p></div>
+                        <div className="flex-1 min-w-[150px]"><p className="text-sm text-gray-500">Giáo viên</p><p className="font-semibold">{currentUser.fullName}</p></div>
+                        <div className="flex-1 min-w-[150px]"><p className="text-sm text-gray-500">Năm học</p><p className="font-semibold text-accent">Hè 2026</p></div>
+                    </div>
+
+                    <div className="flex border-b border-gray-200 mb-6 overflow-x-auto hide-scrollbar">
+                        <button className={`py-3 px-6 font-medium text-sm rounded-t-lg transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'upload' ? 'bg-white border-t border-l border-r border-gray-200 text-primary -mb-px' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`} onClick={() => setActiveTab('upload')}>
+                            <i className="ph-upload-simple"></i> Nhóm 1: Nạp & Lưu Kế hoạch
+                        </button>
+                        <button className={`py-3 px-6 font-medium text-sm rounded-t-lg transition flex items-center gap-2 whitespace-nowrap ${activeTab === 'view' ? 'bg-white border-t border-l border-r border-gray-200 text-primary -mb-px' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}`} onClick={() => setActiveTab('view')}>
+                            <i className="ph-folder-open"></i> Nhóm 2: Xem Kế hoạch
+                        </button>
+                    </div>
+
+                    <div className="bg-white p-4 md:p-6 rounded-b-xl rounded-tr-xl shadow-sm border border-gray-200 -mt-6 pt-8">
+                        {/* TAB NẠP */}
+                        {activeTab === 'upload' && (
+                            <div>
+                                <div className="flex flex-wrap gap-3 mb-6">
+                                    <button onClick={() => setUploadType('plan')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${uploadType === 'plan' ? 'bg-primary text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>1. Kế hoạch Tổng thể Tổ</button>
+                                    <button onClick={() => setUploadType('activity')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${uploadType === 'activity' ? 'bg-primary text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>2. Kế hoạch Từng Hoạt động</button>
+                                </div>
+                                {uploadType === 'plan' ? (
+                                    <div className="border-2 border-dashed border-blue-200 rounded-xl p-10 text-center bg-blue-50">
+                                        <i className="ph-cloud-arrow-up text-5xl text-primary mb-4"></i>
+                                        <h3 className="text-lg font-semibold text-gray-800 mb-2">Upload File Kế Hoạch Tổ Chuyên Môn</h3>
+                                        <p className="text-sm text-gray-500 mb-6">Hỗ trợ: PDF, DOCX, XLSX, PPTX, Ảnh (Tối đa 50MB)</p>
+                                        <label className="cursor-pointer bg-primary hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-lg shadow transition inline-block">
+                                            Chọn File & Nạp <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" onChange={handleUploadPlan} />
+                                        </label>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleSaveActivity} className="space-y-4">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Tên hoạt động <span className="text-red-500">*</span></label><input required type="text" className="w-full p-2 border rounded focus:ring-primary focus:border-primary" value={activityForm.title} onChange={e => setActivityForm({...activityForm, title: e.target.value})} /></div>
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Thời gian thực hiện <span className="text-red-500">*</span></label><input required type="text" className="w-full p-2 border rounded focus:ring-primary focus:border-primary" value={activityForm.implementation_time} onChange={e => setActivityForm({...activityForm, implementation_time: e.target.value})} /></div>
+                                            <div className="md:col-span-2"><label className="block text-sm font-medium text-gray-700 mb-1">Mục tiêu</label><textarea className="w-full p-2 border rounded focus:ring-primary focus:border-primary" rows="2" value={activityForm.objective} onChange={e => setActivityForm({...activityForm, objective: e.target.value})}></textarea></div>
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Địa điểm</label><input type="text" className="w-full p-2 border rounded focus:ring-primary focus:border-primary" value={activityForm.location} onChange={e => setActivityForm({...activityForm, location: e.target.value})} /></div>
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Người phụ trách <span className="text-red-500">*</span></label><input required type="text" className="w-full p-2 border rounded focus:ring-primary focus:border-primary" value={activityForm.person_in_charge} onChange={e => setActivityForm({...activityForm, person_in_charge: e.target.value})} /></div>
+                                            <div className="md:col-span-2"><label className="block text-sm font-medium text-gray-700 mb-1">Thành phần tham gia</label><input type="text" className="w-full p-2 border rounded focus:ring-primary focus:border-primary" value={activityForm.participants} onChange={e => setActivityForm({...activityForm, participants: e.target.value})} /></div>
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">File đính kèm</label><input id="act_file" type="file" className="w-full p-1 border rounded text-sm" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" onChange={e => setActivityFile(e.target.files[0])} /></div>
+                                            <div><label className="block text-sm font-medium text-gray-700 mb-1">Ghi chú</label><input type="text" className="w-full p-2 border rounded focus:ring-primary focus:border-primary" value={activityForm.note} onChange={e => setActivityForm({...activityForm, note: e.target.value})} /></div>
+                                        </div>
+                                        <div className="pt-4 flex justify-end"><button type="submit" className="bg-secondary hover:bg-green-600 text-white font-bold py-2 px-6 rounded shadow transition flex items-center gap-2"><i className="ph-floppy-disk"></i> Lưu Hoạt Động</button></div>
+                                    </form>
+                                )}
+                            </div>
+                        )}
+
+                        {/* TAB XEM */}
+                        {activeTab === 'view' && (
+                            <div>
+                                <div className="flex flex-wrap gap-3 mb-6">
+                                    <button onClick={() => setViewType('plan')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${viewType === 'plan' ? 'bg-primary text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>1. Kế hoạch Tổ Chuyên môn</button>
+                                    <button onClick={() => setViewType('activity')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${viewType === 'activity' ? 'bg-primary text-white shadow' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>2. Danh sách Hoạt động ({activities.length})</button>
+                                </div>
+
+                                {/* View: Plan */}
+                                {viewType === 'plan' && currentPlan && (
+                                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 md:p-6">
+                                        <div className="flex flex-col md:flex-row items-start gap-4">
+                                            <div className="bg-blue-100 p-3 rounded-lg text-primary shrink-0 hidden md:block"><i className="ph-file-text text-4xl"></i></div>
+                                            <div className="flex-1 w-full min-w-0">
+                                                <h4 className="text-lg font-bold text-gray-800 break-words mb-3">{currentPlan.fileName}</h4>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-4 text-sm text-gray-600 mb-5 bg-white p-3 rounded border border-gray-100">
+                                                    <p><span className="font-medium">Người nạp:</span> {currentPlan.uploadedBy}</p>
+                                                    <p><span className="font-medium">Ngày nạp:</span> {formatDate(currentPlan.uploadedAt)}</p>
+                                                    <p><span className="font-medium">Kích thước:</span> {formatBytes(currentPlan.fileSize)}</p>
+                                                    <p className="truncate" title={currentPlan.fileType.toUpperCase()}><span className="font-medium">Loại file:</span> {currentPlan.fileType.toUpperCase()}</p>
+                                                </div>
+                                                <div className="flex flex-wrap gap-3">
+                                                    <a href={currentPlan.fileUrl || currentPlan.fileData} target="_blank" rel="noreferrer" className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                                                        <i className="ph-eye text-lg"></i> Xem file
+                                                    </a>
+                                                    <a href={currentPlan.fileUrl || currentPlan.fileData} download={currentPlan.fileName} className="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                                                        <i className="ph-download-simple text-lg"></i> Tải xuống
+                                                    </a>
+                                                    <label className="cursor-pointer border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 mb-0">
+                                                        <i className="ph-arrows-clockwise text-lg"></i> Thay thế
+                                                        <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp" onChange={handleUploadPlan} />
+                                                    </label>
+                                                    <button onClick={() => setConfirmDialog({isOpen: true, type: 'plan', id: null, message: 'Bạn có chắc chắn muốn xóa Kế hoạch tổng thể của Tổ này? Hành động này không thể hoàn tác.'})} className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                                                        <i className="ph-trash text-lg"></i> Xóa
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                                {viewType === 'plan' && !currentPlan && (
+                                    <div className="text-center py-10 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                                        <i className="ph-folder-dashed text-5xl text-gray-300 mb-3"></i>
+                                        <p className="text-gray-500">Chưa có kế hoạch hoạt động hè của Tổ {department.name}.</p>
+                                        <button onClick={() => {setActiveTab('upload'); setUploadType('plan');}} className="mt-4 text-primary hover:underline font-medium">Chuyển đến trang Nạp kế hoạch</button>
+                                    </div>
+                                )}
+
+                                {/* View: Activities */}
+                                {viewType === 'activity' && activities.length > 0 && (
+                                    <div className="overflow-x-auto rounded-lg border border-gray-200">
+                                        <table className="w-full text-left min-w-max border-collapse">
+                                            <thead>
+                                                <tr className="bg-gray-100 text-gray-700 text-sm">
+                                                    <th className="p-3 font-semibold border-b">Tên hoạt động</th>
+                                                    <th className="p-3 font-semibold border-b">Thời gian</th>
+                                                    <th className="p-3 font-semibold border-b">Người phụ trách</th>
+                                                    <th className="p-3 font-semibold border-b">File đính kèm</th>
+                                                    <th className="p-3 font-semibold border-b text-center whitespace-nowrap">Thao tác</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {activities.map(act => (
+                                                    <tr key={act.id} className="border-b hover:bg-gray-50 text-sm">
+                                                        <td className="p-3 font-medium text-gray-800">{act.title}</td>
+                                                        <td className="p-3 text-gray-600">{act.implementation_time}</td>
+                                                        <td className="p-3 text-gray-600">{act.person_in_charge}</td>
+                                                        <td className="p-3 whitespace-nowrap">
+                                                            {act.fileMeta ? (
+                                                                <a href={act.fileUrl || act.fileData} download={act.fileMeta.fileName} className="text-primary hover:underline flex items-center gap-1 font-medium" title={act.fileMeta.fileName}>
+                                                                    <i className="ph-download-simple"></i> Tải file
+                                                                </a>
+                                                            ) : <span className="text-gray-400 italic">Không có</span>}
+                                                        </td>
+                                                        <td className="p-3 text-center whitespace-nowrap">
+                                                            <button onClick={() => setSelectedActivity(act)} className="inline-flex items-center gap-1 bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-md text-sm font-medium transition mr-2">
+                                                                <i className="ph-eye"></i> Xem
+                                                            </button>
+                                                            <button onClick={() => setConfirmDialog({isOpen: true, type: 'activity', id: act.id, message: `Bạn có chắc muốn xóa hoạt động: ${act.title}?`})} className="inline-flex items-center gap-1 bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 px-3 py-1.5 rounded-md text-sm font-medium transition">
+                                                                <i className="ph-trash"></i> Xóa
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                                {viewType === 'activity' && activities.length === 0 && (
+                                    <div className="text-center py-10 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                                        <i className="ph-list-dashes text-5xl text-gray-300 mb-3"></i>
+                                        <p className="text-gray-500">Chưa có kế hoạch hoạt động cụ thể nào được nạp.</p>
+                                        <button onClick={() => {setActiveTab('upload'); setUploadType('activity');}} className="mt-4 text-primary hover:underline font-medium">Thêm hoạt động đầu tiên</button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Modal Xem chi tiết hoạt động */}
+                    {selectedActivity && (
+                        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4 fade-in">
+                            <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+                                <div className="p-4 border-b flex justify-between items-center bg-gray-50">
+                                    <h3 className="font-bold text-lg text-gray-800 flex items-center gap-2">
+                                        <i className="ph-info text-primary text-xl"></i> Chi tiết hoạt động
+                                    </h3>
+                                    <button onClick={() => setSelectedActivity(null)} className="text-gray-500 hover:text-red-500 transition">
+                                        <i className="ph-x text-2xl"></i>
+                                    </button>
+                                </div>
+                                <div className="p-6 overflow-y-auto space-y-5">
+                                    <div>
+                                        <strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Tên hoạt động</strong> 
+                                        <span className="text-primary font-bold text-xl">{selectedActivity.title}</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-100">
+                                        <div><strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Thời gian</strong> <span className="font-medium text-gray-800">{selectedActivity.implementation_time}</span></div>
+                                        <div><strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Địa điểm</strong> <span className="font-medium text-gray-800">{selectedActivity.location || 'Không có'}</span></div>
+                                        <div><strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Người phụ trách</strong> <span className="font-medium text-gray-800">{selectedActivity.person_in_charge}</span></div>
+                                        <div><strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Thành phần</strong> <span className="font-medium text-gray-800">{selectedActivity.participants || 'Không có'}</span></div>
+                                    </div>
+                                    <div>
+                                        <strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Mục tiêu</strong> 
+                                        <p className="text-gray-800 whitespace-pre-wrap">{selectedActivity.objective || 'Không có'}</p>
+                                    </div>
+                                    <div>
+                                        <strong className="text-gray-500 block text-xs uppercase tracking-wider mb-1">Ghi chú</strong> 
+                                        <p className="text-gray-800 whitespace-pre-wrap">{selectedActivity.note || 'Không có'}</p>
+                                    </div>
+                                    <div className="pt-2 border-t border-gray-100">
+                                        <strong className="text-gray-500 block text-xs uppercase tracking-wider mb-2">File đính kèm</strong> 
+                                        {selectedActivity.fileMeta ? (
+                                            <div className="flex flex-wrap gap-3">
+                                                <a href={selectedActivity.fileUrl || selectedActivity.fileData} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition font-medium shadow-sm">
+                                                    <i className="ph-eye text-lg"></i> Xem file
+                                                </a>
+                                                <a href={selectedActivity.fileUrl || selectedActivity.fileData} download={selectedActivity.fileMeta.fileName} className="inline-flex items-center gap-2 bg-blue-50 text-primary border border-blue-200 px-4 py-2 rounded-lg hover:bg-blue-100 transition font-medium">
+                                                    <i className="ph-download-simple text-lg"></i> Tải xuống ({formatBytes(selectedActivity.fileMeta.fileSize)})
+                                                </a>
+                                            </div>
+                                        ) : <span className="text-gray-400 italic">Không có file đính kèm</span>}
+                                    </div>
+                                </div>
+                                <div className="p-4 border-t border-gray-200 bg-gray-50 flex justify-end">
+                                    <button onClick={() => setSelectedActivity(null)} className="px-6 py-2 bg-gray-800 text-white rounded-lg font-medium hover:bg-gray-700 transition">
+                                        Đóng
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const Dashboard = ({ onSelectDepartment, db }) => {
+            return (
+                <div className="fade-in">
+                    <div className="mb-8">
+                        <h2 className="text-2xl font-bold text-gray-800">Bảng Điều Khiển</h2>
+                        <p className="text-gray-500">Chọn Tổ chuyên môn để quản lý kế hoạch hoạt động hè 2026</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                        {DEPARTMENTS.map(dept => {
+                            const hasPlan = db.departmentPlans.some(p => p.departmentId === dept.id);
+                            const actCount = db.activities.filter(a => a.departmentId === dept.id).length;
+                            return (
+                                <div key={dept.id} onClick={() => onSelectDepartment(dept)} className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-blue-200 transition-all cursor-pointer group flex flex-col">
+                                    <div className="p-6 flex-grow">
+                                        <div className="w-12 h-12 bg-blue-50 text-primary rounded-lg flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform"><i className={dept.icon}></i></div>
+                                        <h3 className="text-lg font-bold text-gray-800 mb-1">Tổ {dept.name}</h3>
+                                        <p className="text-xs text-gray-500 mb-4 line-clamp-2">{dept.description}</p>
+                                        <div className="flex gap-2 text-xs">
+                                            <span className={`px-2 py-1 rounded-full font-medium ${hasPlan ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{hasPlan ? 'Đã nạp KH' : 'Chưa nạp KH'}</span>
+                                            <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">{actCount} hoạt động</span>
+                                        </div>
+                                    </div>
+                                    <div className="bg-gray-50 px-6 py-3 border-t border-gray-100 text-sm font-medium text-primary flex justify-between items-center group-hover:bg-primary group-hover:text-white transition-colors">
+                                        Truy cập <i className="ph-arrow-right"></i>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const Statistics = ({ db }) => {
+            const totalDepts = DEPARTMENTS.length;
+            const deptsWithPlan = new Set(db.departmentPlans.map(p => p.departmentId)).size;
+            return (
+                <div className="fade-in space-y-6">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-6">Thống Kê Tổng Hợp Hè 2026</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4"><div className="bg-blue-100 p-3 rounded-full text-primary"><i className="ph-buildings text-2xl"></i></div><div><p className="text-sm text-gray-500">Tổ chuyên môn</p><p className="text-2xl font-bold text-gray-800">{totalDepts}</p></div></div>
+                        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4"><div className="bg-green-100 p-3 rounded-full text-green-600"><i className="ph-check-circle text-2xl"></i></div><div><p className="text-sm text-gray-500">Đã nạp kế hoạch</p><p className="text-2xl font-bold text-gray-800">{deptsWithPlan}</p></div></div>
+                        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4"><div className="bg-orange-100 p-3 rounded-full text-orange-600"><i className="ph-list-numbers text-2xl"></i></div><div><p className="text-sm text-gray-500">Tổng hoạt động</p><p className="text-2xl font-bold text-gray-800">{db.activities.length}</p></div></div>
+                        <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-200 flex items-center gap-4"><div className="bg-purple-100 p-3 rounded-full text-purple-600"><i className="ph-users text-2xl"></i></div><div><p className="text-sm text-gray-500">Lượt truy cập</p><p className="text-2xl font-bold text-gray-800">{db.loginLogs.length}</p></div></div>
+                    </div>
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-8">
+                        <div className="p-4 border-b bg-gray-50"><h3 className="font-bold text-gray-800">Chi tiết theo Tổ Chuyên Môn</h3></div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left min-w-max">
+                                <thead><tr className="bg-white text-sm text-gray-500 border-b"><th className="p-4 font-medium">Tổ Chuyên Môn</th><th className="p-4 font-medium text-center">Trạng thái KH</th><th className="p-4 font-medium text-center">Số hoạt động</th><th className="p-4 font-medium">Người nạp gần nhất</th><th className="p-4 font-medium">Ngày nạp</th></tr></thead>
+                                <tbody className="text-sm">
+                                    {DEPARTMENTS.map(dept => {
+                                        const plan = db.departmentPlans.find(p => p.departmentId === dept.id);
+                                        const actCount = db.activities.filter(a => a.departmentId === dept.id).length;
+                                        return (
+                                            <tr key={dept.id} className="border-b hover:bg-gray-50">
+                                                <td className="p-4 font-medium text-gray-800 flex items-center gap-2"><i className={dept.icon + " text-gray-400"}></i> {dept.name}</td>
+                                                <td className="p-4 text-center">{plan ? <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-semibold">Đã nạp</span> : <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-semibold">Chưa nạp</span>}</td>
+                                                <td className="p-4 text-center font-medium">{actCount}</td>
+                                                <td className="p-4 text-gray-600">{plan ? plan.uploadedBy : '-'}</td>
+                                                <td className="p-4 text-gray-600">{plan ? formatDate(plan.uploadedAt) : '-'}</td>
+                                            </tr>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [currentUser, setCurrentUser] = useState(null);
+            const { db, saveDb, loadingDb } = useDatabase();
+            const [currentView, setCurrentView] = useState('dashboard');
+            const [selectedDepartment, setSelectedDepartment] = useState(null);
+            const [toast, setToast] = useState(null);
+
+            useEffect(() => {
+                const session = sessionStorage.getItem('nktdtt_user');
+                if (session) setCurrentUser(JSON.parse(session));
+            }, []);
+
+            const handleLogin = async (fullName, subject) => {
+                const teacherId = `gv_${fullName.replace(/\s+/g, '').toLowerCase()}`;
+                const now = new Date().toISOString();
+                let newTeachers = [...db.teachers];
+                let teacherIndex = newTeachers.findIndex(t => t.id === teacherId);
+                let userObj = { id: teacherId, fullName, subject, loginCount: 1, lastLoginAt: now };
+
+                if (teacherIndex >= 0) {
+                    userObj.loginCount = newTeachers[teacherIndex].loginCount + 1;
+                    newTeachers[teacherIndex] = userObj;
+                } else newTeachers.push(userObj);
+
+                const newLog = { id: `log_${Date.now()}`, teacherId, fullName, subject, loginTime: now };
+                await saveDb({ ...db, teachers: newTeachers, loginLogs: [...db.loginLogs, newLog] });
+                setCurrentUser(userObj);
+                sessionStorage.setItem('nktdtt_user', JSON.stringify(userObj));
+                setToast({ message: `Đăng nhập thành công! Lần đăng nhập thứ ${userObj.loginCount}.`, type: 'success' });
+            };
+
+            const handleLogout = () => { setCurrentUser(null); sessionStorage.removeItem('nktdtt_user'); setCurrentView('dashboard'); };
+if (loadingDb) {
+return (
+<div className="min-h-screen flex items-center justify-center bg-gray-100">
+<div className="bg-white p-8 rounded-xl shadow text-center">
+<i className="ph-cloud text-5xl text-primary mb-4"></i>
+<p className="font-bold text-gray-700">Đang tải dữ liệu kế hoạch từ kho chung...</p>
+</div>
+</div>
+);
+}
+            if (!currentUser) return <Login onLogin={handleLogin} />;
+
+            return (
+                <div className="min-h-screen bg-bgLight flex">
+                    {/* Sidebar */}
+                    <div className="w-64 bg-white border-r border-gray-200 flex-col hidden md:flex fixed h-full z-10 shadow-sm">
+                        <div className="p-5 border-b flex items-center justify-center gap-3 text-primary font-bold text-center">
+    <i className="ph-student text-4xl"></i>
+    <span className="leading-snug text-lg">
+        Trường PT NK TDTT<br/>
+        Nguyễn Thị Định
+    </span>
+</div>
+                        <div className="flex-1 py-6">
+                            <ul className="space-y-2 px-4">
+                                <li><button onClick={() => setCurrentView('dashboard')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition font-medium ${currentView === 'dashboard' ? 'bg-blue-50 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><i className="ph-squares-four text-xl"></i> Bảng điều khiển</button></li>
+                                <li><button onClick={() => setCurrentView('stats')} className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition font-medium ${currentView === 'stats' ? 'bg-blue-50 text-primary' : 'text-gray-600 hover:bg-gray-50'}`}><i className="ph-chart-bar text-xl"></i> Thống kê</button></li>
+                            </ul>
+                        </div>
+                        <div className="p-4 border-t bg-gray-50">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold">{currentUser.fullName.charAt(0)}</div>
+                                <div className="overflow-hidden"><p className="text-sm font-bold text-gray-800 truncate">{currentUser.fullName}</p><p className="text-xs text-gray-500">{currentUser.subject}</p></div>
+                            </div>
+                            <button onClick={handleLogout} className="w-full py-2 text-sm text-red-600 font-bold hover:bg-red-50 rounded-lg border border-red-100 transition flex justify-center items-center gap-2"><i className="ph-sign-out text-lg"></i> Đăng xuất</button>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 md:ml-64 flex flex-col min-h-screen">
+                        <div className="md:hidden bg-white border-b p-4 flex justify-between items-center sticky top-0 z-20 shadow-sm">
+                            <div className="font-bold text-primary flex items-center gap-2"><i className="ph-student text-2xl"></i> NK TDTT NT ĐỊNH</div>
+                            <button onClick={handleLogout} className="text-red-600 bg-red-50 p-2 rounded-lg"><i className="ph-sign-out text-xl"></i></button>
+                        </div>
+                        <div className="flex-1 p-4 md:p-8 overflow-y-auto">
+                            <div className="mb-6 flex justify-between items-end bg-gradient-to-r from-blue-600 to-blue-500 rounded-2xl p-6 md:p-8 text-white shadow-lg">
+                                <div><h1 className="text-2xl md:text-3xl font-bold mb-2">Xin chào, Thầy/Cô {currentUser.fullName}!</h1><p className="opacity-90 flex items-center gap-2"><i className="ph-books"></i> Tổ chuyên môn: {currentUser.subject}</p></div>
+                                <div className="hidden sm:block text-right bg-white/20 p-3 rounded-lg backdrop-blur-sm border border-white/30"><p className="text-xs font-medium uppercase tracking-wider mb-1">Truy cập</p><p className="text-3xl font-bold leading-none">{currentUser.loginCount}</p></div>
+                            </div>
+                            {currentView === 'dashboard' && <Dashboard onSelectDepartment={(dept) => { setSelectedDepartment(dept); setCurrentView('department'); }} db={db} />}
+                            {currentView === 'stats' && <Statistics db={db} />}
+                            {currentView === 'department' && selectedDepartment && <DepartmentDetail department={selectedDepartment} currentUser={currentUser} db={db} saveDb={saveDb} setToast={setToast} onBack={() => setCurrentView('dashboard')} />}
+                        </div>
+                    </div>
+                    {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+                </div>
+            );
+        };
+
+        try {
+    const rootElement = document.getElementById('root');
+
+    if (!rootElement) {
+        throw new Error("Không tìm thấy div #root");
+    }
+
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+    console.log("App đã render thành công");
+} catch (error) {
+    console.error("Lỗi khi render App:", error);
+
+    document.body.innerHTML = `
+        <div style="padding:30px;font-family:Arial;color:red">
+            <h2>App bị lỗi khi khởi chạy</h2>
+            <pre>${error.message}</pre>
+            <p>Mở F12 → Console để xem chi tiết.</p>
+        </div>
+    `;
+}
+        root.render(<App />);
+    </script>
+</body>
+</html>
